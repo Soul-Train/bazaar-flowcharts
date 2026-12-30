@@ -262,7 +262,7 @@ function layout(fly,hold){
   else ends=all?seen:seen.filter(i=>!MORE.includes(i));
   const left=(pin?hits:seen).length-ends.length;
   if(side("skills")||IT[pin]?.k===0){const ok=n=>IT[n]&&(n===pin||side("pve")||!/h-pve/.test(IT[n].a)),v=n=>(open!=null?[open]:pin?hits:seen).reduce((a,i)=>a+((ENDS[i].best||[]).includes(n)?3:0)+(ENDS[i].skills.includes(n)?1:0),0);
-    skills=N.filter(n=>!IT[n].k&&v(n)&&ok(n)).sort((a,b)=>(b===pin)-(a===pin)||v(b)-v(a));if(open!=null&&ENDS[open].best)skills=[...new Set([...ENDS[open].best,...skills])].filter(ok);skills=skills.slice(0,open!=null?6:pin?8:14)}
+    const g=n=>(open!=null?[open]:pin?hits:[]).reduce((a,i)=>a+((ENDS[i].guide||[]).includes(n)?(open!=null||ENDS[i].board[0]===pin?100:1):0),0);skills=N.filter(n=>!IT[n].k&&v(n)&&(ok(n)||g(n)>0&&IT[n])).sort((a,b)=>(b===pin)-(a===pin)||g(b)-g(a)||v(b)-v(a));if(open!=null&&ENDS[open].best)skills=[...new Set([...(ENDS[open].guide||[]).slice(0,6),...ENDS[open].best,...skills])].filter(n=>ok(n)||IT[n]&&g(n)>0);skills=skills.slice(0,open!=null?(ENDS[open].guide?.length?9:6):pin?8:14)}
   // columns only when build paths are switched on
   const cols=on.length>1?on.map(p=>shown.filter(n=>pathsOf(n).find(x=>on.includes(x))===p)).filter(c=>c.length):[shown],R=room();
   let best=null;

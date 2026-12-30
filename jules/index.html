@@ -102,7 +102,8 @@ h2[data-p]{min-height:var(--hh,34px)}@media(min-width:701px) and (min-height:501
 @media(max-width:700px),(max-height:500px) and (hover:none){#fold{position:sticky;left:0;width:100vw;font-size:18px;min-height:44px}}
 @media(min-width:701px) and (min-height:501px),(min-width:701px) and (hover:hover){#grid{--two:118px;--three:162px}.col.skills .item{flex-basis:33.3%}}
 /* skills clearly smaller than the items, in a narrow column of its own size; the items get the width */
-@media(min-width:701px) and (min-height:501px),(min-width:701px) and (hover:hover){#grid{--skc:204px}#grid :is(.col.skills,.best-cell) .skill{--s:31px;padding-inline:2px!important}#grid :is(.col.skills,.best-cell) .skill>span{font-size:11px!important;letter-spacing:-.2px!important;line-height:1.1}#grid :is(.col.skills,.best-cell) .skill>span:is(.w2,.w3){font-size:10.3px!important;letter-spacing:-.35px!important}#grid :is(.col.skills,.best-cell) .skill>span.w3{font-size:9.4px!important}}
+@media(min-width:701px) and (min-height:501px),(min-width:701px) and (hover:hover){#grid{--skc:204px}#grid :is(.col.skills,.best-cell) .skill{--s:31px;padding-inline:2px!important}#grid :is(.col.skills,.best-cell) .skill>span{font-size:11px!important;letter-spacing:-.2px!important;line-height:1.1}#grid :is(.col.skills,.best-cell) .skill>span:is(.w2,.w3){font-size:10.3px!important;letter-spacing:-.35px!important}#grid :is(.col.skills,.best-cell) .skill>span.w3{font-size:9.4px!important}
+/* long words borrow the cell padding, so none runs past its cell */#grid :is(.col.skills,.best-cell) .skill>span:is(.w2,.w3){margin-inline:-2px}#grid :is(.col.skills,.best-cell) .skill>span.w3{letter-spacing:-.55px!important}}
 .skill i{border-radius:50%!important}
 @media(max-width:1700px){#grid{--sk:1.5fr}}@media(max-width:1500px){#grid{--sk:1.9fr}}
 @media(max-width:900px){#grid{grid-template-columns:36px repeat(var(--n,5),minmax(0,1fr)) var(--o,) var(--v,) var(--s,);gap:0}}
@@ -730,6 +731,8 @@ function sample(){
     if(OWNSK.size){const uses=n=>ENDS.filter((e,k)=>seen(k)&&e.skills.includes(n)).length,own=left.filter(b=>OWNSK.has(b.dataset.n)).sort((a,b)=>uses(b.dataset.n)-uses(a.dataset.n)),rest=[...got].filter(b=>!OWNSK.has(b.dataset.n));got.clear();[...starred,...own,...rest].slice(0,Math.max(0,room[i])).forEach(b=>got.add(b))}
     // few leading skills in this row: fill one line with others the combos use
     if(got.size<5){const uses=n=>ENDS.filter((e,k)=>seen(k)&&e.skills.includes(n)).length;left.filter(b=>!got.has(b)).sort((a,b)=>uses(b.dataset.n)-uses(a.dataset.n)).slice(0,Math.max(0,Math.min(5,room[i])-got.size)).forEach(b=>got.add(b))}
+    // free room goes to the guide's skills, the ones most combos name first
+    { const named=n=>ENDS.filter((e,k)=>seen(k)&&e.guide?.includes(n)).length;left.filter(b=>!got.has(b)&&named(b.dataset.n)).sort((a,b)=>OWNSK.has(b.dataset.n)-OWNSK.has(a.dataset.n)||named(b.dataset.n)-named(a.dataset.n)).slice(0,Math.max(0,room[i]-got.size)).forEach(b=>got.add(b)); }
     r.shown=got;r.list.forEach(b=>b.classList.toggle("spare",!got.has(b)));
   });
 }
@@ -751,8 +754,10 @@ function pickSkills(hit,have,end){
   // pointing at a skill only lights what is there, so nothing moves under the mouse
   if(!pins.length&&end==null&&have.length&&skillRows.some(r=>r.list.some(b=>b.dataset.n===have[0]))){skillRows.forEach(r=>r.list.forEach(b=>{b.classList.toggle("spare",!r.shown?.has(b));b.classList.toggle("over",!r.shown?.has(b))}));return}
   const fit=have.length&&end==null?lockRoom(have):room,worth=n=>hit.reduce((a,i)=>a+(ENDS[i].best.includes(n)?3:0)+(ENDS[i].skills.includes(n)?1:0),0);
-  if(have.length)skillRows.forEach(r=>r.list.forEach(b=>b.classList.toggle("spare",!r.shown?.has(b))));
-  skillRows.forEach((r,i)=>{const lit=r.list.filter(b=>b.matches(".lit,.me")&&!b.matches(".off")).sort((a,b)=>b.matches(".me")-a.matches(".me")||worth(b.dataset.n)-worth(a.dataset.n)),top=lit.filter(b=>b.querySelector(".st")).slice(0,Math.floor(fit[i]/3)),keep=new Set([...top,...lit.filter(b=>!top.includes(b)).slice(0,Math.max(0,fit[i]-top.length))]);r.list.forEach(b=>b.classList.toggle("over",lit.includes(b)&&!keep.has(b)))});
+  // the guide's skills for what is lit come before the shared ones; a combo led by the item counts first
+  const guided=n=>hit.reduce((a,i)=>a+(ENDS[i].guide?.includes(n)?(ENDS[i].board[0]===have[0]?100:1):0),0);
+  if(have.length)skillRows.forEach(r=>r.list.forEach(b=>b.classList.toggle("spare",!r.shown?.has(b)&&!guided(b.dataset.n))));
+  skillRows.forEach((r,i)=>{const lit=r.list.filter(b=>b.matches(".lit,.me")&&!b.matches(".off")).sort((a,b)=>b.matches(".me")-a.matches(".me")||worth(b.dataset.n)-worth(a.dataset.n)),first=lit.filter(b=>!b.matches(".me")&&guided(b.dataset.n)).sort((a,b)=>guided(b.dataset.n)-guided(a.dataset.n)||OWNSK.has(b.dataset.n)-OWNSK.has(a.dataset.n)),lead=[...lit.filter(b=>b.matches(".me")),...first].slice(0,fit[i]),top=lit.filter(b=>b.querySelector(".st")&&!lead.includes(b)).slice(0,Math.min(Math.floor(fit[i]/3),fit[i]-lead.length)),keep=new Set([...lead,...top,...lit.filter(b=>!top.includes(b)&&!lead.includes(b)).slice(0,Math.max(0,fit[i]-lead.length-top.length))]);r.list.forEach(b=>b.classList.toggle("over",lit.includes(b)&&!keep.has(b)))});
 }
 // a locked combo: its best skills stand beside it in the Skills column; with that column hidden (phone), in the combo's own panel
 const best=document.getElementById("best"),bestCell=best.parentNode;let bestOf=null;
@@ -761,7 +766,7 @@ function showBest(end){
   const wide=bestCell.offsetWidth>0&&!phone.matches; // a phone shows them inside the build
   if(bestOf!==end){
     bestOf=end;
-    best.replaceChildren(...ENDS[end].best.map(n=>{const own=items.find(b=>b.dataset.n===n&&b.matches(".skill")),c=document.createElement("div");c.className=own.className;c.classList.remove("lit","me","off","hold");c.dataset.n=n;c.innerHTML=own.innerHTML;return c}));
+    best.replaceChildren(...[...new Set([...(ENDS[end].guide||[]).slice(0,6),...ENDS[end].best])].slice(0,9).map(n=>{const own=items.find(b=>b.dataset.n===n&&b.matches(".skill")),c=document.createElement("div");c.className=own.className;c.classList.remove("lit","me","off","hold");c.dataset.n=n;c.innerHTML=own.innerHTML;return c}));
   }
   (wide?bestCell:board).append(best);best.hidden=boxPin==null&&(!wide||winsOn.checked&&grid.matches(".big")); // combos run across the Skills strip there: a hover would cover them
   best.style.top=best.style.height="";
@@ -1121,7 +1126,7 @@ function layout(){
   const on=checks.filter(c=>c.checked).map(c=>c.value),cols=on.filter(v=>!SIDES.includes(v)),n=cols.length,seq=[...cols,...SIDES.filter(v=>on.includes(v))];
   // columns follow the shown paths: a cell that belongs to several spans from its first to its last
   cells.forEach(c=>{
-    const mine=ids(c).filter(p=>on.includes(p));c.classList.toggle("off",!mine.length);
+    const mine=ids(c).filter(p=>on.includes(p));c.classList.toggle("off",!mine.length||!!c.dataset.only&&!on.includes(c.dataset.only)); // a heading over a path it does not name (Mak days 1-3) goes with its own path
     if(!mine.length||c.matches(".end"))return;
     c.style.gridColumn=(seq.indexOf(mine[0])+2)+"/"+(seq.indexOf(mine.at(-1))+3);
     c.style.setProperty("--span",mine.length);c.classList.toggle("one-wide",mine.length===1);
@@ -1229,7 +1234,7 @@ sheet.addEventListener("click",e=>{
   const box=e.target.closest(".end"),b=!box&&e.target.closest(".item"),h=e.target.closest("h2 button"),job=e.target.closest("h3[data-u]");
   const q=e.target.closest(".qm,.jobs>[data-k=gold]");if(q&&b&&!phone.matches){e.stopPropagation();return touch.matches&&!tip.hidden&&!read?tell(null):tell(b,q)} // "?": only its event, no lock
   if(h){ // a path title: only that path, again = all paths
-    const p=ids(h.parentNode),solo=paths.every(c=>c.checked===p.includes(c.value));
+    const p=h.parentNode.dataset.only?[h.parentNode.dataset.only]:ids(h.parentNode),solo=paths.every(c=>c.checked===p.includes(c.value));
     paths.forEach(c=>{c.checked=solo||p.includes(c.value)});layout();return;
   }
   if(!box&&!b&&!job)grid.classList.toggle("still",boxPin!=null); // not before a lock: keep() must first see where the clicked thing stands

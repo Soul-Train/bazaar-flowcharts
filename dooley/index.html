@@ -1328,7 +1328,7 @@ window.through=(joins,have,end,hit)=>{
   joins.push(...first.filter(([b])=>seen_(b)),...then.filter(([,g])=>seen_(g)),...rest_)};
 const place0=place;
 // a Core's text stands over the Skills column: never on the next Core or on the items it lights
-place=b=>{place0(b);if(phone.matches||touch.matches||!isCore(b)||end_.style.display==="none")return;const r=end_.getBoundingClientRect();tip.style.left=r.right-tip.offsetWidth-8+"px";tip.style.top=Math.max(8,r.top-tip.offsetHeight-8)+"px"};
+place=b=>{place0(b);if(phone.matches||touch.matches||!isCore(b)||end_.style.display==="none")return;const r=end_.getBoundingClientRect();tip.style.left=r.right-tip.offsetWidth-8+"px";const up=r.top-tip.offsetHeight-8;tip.style.top=(up<document.querySelector("header").getBoundingClientRect().bottom+4?Math.min(r.bottom+8,innerHeight-tip.offsetHeight-8):up)+"px"};
 // a Core has grown or shrunk: its lines start from the new edge
 grid.addEventListener("transitionend",e=>{if(e.propertyName==="transform"&&e.target.closest(".cores"))redraw()});
 // the row holds to the bottom edge of a short window: its lines follow it

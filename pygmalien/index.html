@@ -60,6 +60,7 @@ h2 span{display:flex;gap:3px;background:#10181d;border-radius:7px;padding:2px 6p
 .item{position:relative;z-index:1}
 .col,.finals{padding:4px 2px}
 .col{display:flex;flex-direction:column;justify-content:flex-start;gap:5px}
+/* a row with headings under it keeps room for the lines between its own items */@media(min-width:701px) and (min-height:501px),(min-width:701px) and (hover:hover){#grid .col.bronze{padding-bottom:10px}}
 .row{display:flex;flex-wrap:wrap;justify-content:center}
 /* all headings: one height, one letter size, so nothing sticks out when they stand together at the top */
 h2[data-p]{min-height:var(--hh,34px)}@media(min-width:701px) and (min-height:501px),(min-width:701px) and (hover:hover){h2[data-p]{font-size:16px}h2.path button{white-space:nowrap}}@media(min-width:701px) and (max-width:1250px){#grid{--hh:44px}h2[data-p]{font-size:14px;padding:4px 2px}h2.path button{white-space:normal}h2.path:has(.swap),h2.path:has(+h2 .swap){padding-inline:12px}}@media(min-width:701px) and (max-width:900px){h2.path{font-size:13px!important;letter-spacing:-.3px}}
@@ -883,6 +884,10 @@ function draw(have,end,hit,more){
   const words=b=>{const r=document.createRange();r.selectNodeContents(b.querySelector("span"));return r.getBoundingClientRect()};
   const spot=b=>{const a=b.querySelector("i").getBoundingClientRect();return{x:a.left+a.width/2-o.left,top:a.top-o.top-4,bottom:words(b).bottom-o.top+2}};
   const dot=(x,y,c)=>'<circle cx="'+x+'" cy="'+y+'" r="4.5" fill="'+c+'"/>';
+  // same row, headings below: straight down from the dot, along just under the lowest name in between, and up again, so the bar never covers it
+  const headed=b=>parseFloat(getComputedStyle(b.closest(".col")).paddingBottom)>=10;
+  const under=(a,z,v)=>{const low=Math.max(a.bottom,v,...items.filter(x=>x.offsetWidth&&x.closest(".col")).map(spot).filter(s=>Math.abs(s.top-a.top)<=9&&(s.x-a.x)*(s.x-z.x)<0).map(s=>s.bottom))+5,r=Math.min(20,Math.abs(z.x-a.x)/2)*Math.sign(z.x-a.x);
+    return"M"+a.x+" "+a.bottom+"Q"+a.x+" "+low+" "+(a.x+r)+" "+low+"L"+(z.x-r)+" "+low+"Q"+z.x+" "+low+" "+z.x+" "+v};
   const joins=[],hue=i=>getComputedStyle(boxes[i]).getPropertyValue("--c");
   for(const i of hit){
     const e=ENDS[i],goal=spotOf(e.board[0]);
@@ -902,7 +907,7 @@ function draw(have,end,hit,more){
       const up=p.top>q.top+9,a=up?q:p,z=up?p:q,flat=z.top<a.bottom-8,v=flat?z.bottom:z.top;
       const m=flat?26:Math.max(14,(v-a.bottom)/2),g="g"+out.length,stop=(at,o)=>'<stop offset="'+at+'" stop-color="'+c+'" stop-opacity="'+o+'"/>';
       const out_side=null;
-      out.push('<linearGradient id="'+g+'" gradientUnits="userSpaceOnUse" x1="'+a.x+'" y1="'+a.bottom+'" x2="'+(z.x+.1)+'" y2="'+(v+.1)+'">'+stop(0,.9)+stop(.3,.3)+stop(.7,.3)+stop(1,.95)+'</linearGradient><path stroke="url(#'+g+')" d="'+(out_side?"M"+out_side.x+" "+out_side.y+"C"+(out_side.x+out_side.d*46)+" "+out_side.y+" "+(Math.abs(z.x-out_side.x)<60?out_side.x+out_side.d*46:z.x)+" "+(v-m)+" "+z.x+" "+v:"M"+a.x+" "+a.bottom+"C"+a.x+" "+(a.bottom+m)+" "+z.x+" "+(flat?v+m:v-m)+" "+z.x+" "+v)+'"/>');
+      out.push('<linearGradient id="'+g+'" gradientUnits="userSpaceOnUse" x1="'+a.x+'" y1="'+a.bottom+'" x2="'+(z.x+.1)+'" y2="'+(v+.1)+'">'+stop(0,.9)+stop(.3,.3)+stop(.7,.3)+stop(1,.95)+'</linearGradient><path stroke="url(#'+g+')" d="'+(flat&&headed(b)?under(a,z,v):out_side?"M"+out_side.x+" "+out_side.y+"C"+(out_side.x+out_side.d*46)+" "+out_side.y+" "+(Math.abs(z.x-out_side.x)<60?out_side.x+out_side.d*46:z.x)+" "+(v-m)+" "+z.x+" "+v:"M"+a.x+" "+a.bottom+"C"+a.x+" "+(a.bottom+m)+" "+z.x+" "+(flat?v+m:v-m)+" "+z.x+" "+v)+'"/>');
       const mine=end==null?"var(--pick)":c;
       dots.push(dot(out_side?out_side.x:a.x,out_side?out_side.y:a.bottom,up?c:mine),dot(z.x,v,up?mine:c));
   }

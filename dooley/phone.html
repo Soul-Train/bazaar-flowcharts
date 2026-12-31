@@ -289,7 +289,7 @@ function layout(fly,hold){
   // combos: one line each, as many side by side as fit
   document.querySelectorAll(".need,.nm").forEach(x=>x.remove());world.querySelectorAll(".tmp").forEach(x=>x.remove());
   if(open!=null){ // a combo: its pieces large, in playing order, in two lines, named
-    const b=BOARD[open],tot=b.reduce((a,[n])=>a+IT[n].k,0);let row=Math.ceil(tot/2),L;for(;;row++){L=[[]];let w=0;for(const x of b){const k=IT[x[0]].k;if(w+k>row){L.push([]);w=0}L.at(-1).push(x);w+=k}if(L.length<=2)break}
+    const b=BOARD[open],tot=b.reduce((a,[n])=>a+IT[n].k,0);let row=new Set(b.map(x=>x[0])).size<b.length?tot:Math.ceil(tot/2),L; /* an item twice = placed by hand: one line, so the order around it reads as on the board */ for(;;row++){L=[[]];let w=0;for(const x of b){const k=IT[x[0]].k;if(w+k>row){L.push([]);w=0}L.at(-1).push(x);w+=k}if(L.length<=2)break}
     const u=Math.min(76,404/row);y=14;
     for(const l of L){let x=(W-l.reduce((a,[n])=>a+IT[n].k*u,0))/2;for(const [n,j] of l){const o=IT[n],d=document.createElement("div"),w=o.k*u;d.className="it tmp t-"+o.t;d.dataset.n=n;d.dataset.piece=1;d.style.cssText="width:"+w+"px;transform:translate("+x+"px,"+y+"px)";d.innerHTML='<em class="need">'+j.split(" ").filter(Boolean).map(pic).join("")+'</em><i class="'+o.a+'" style="width:'+(w-4)+"px;height:"+(u*2-4)+'px"></i><span></span>';d.lastChild.textContent=n;world.append(d);x+=w}y+=u*2+62}
   }

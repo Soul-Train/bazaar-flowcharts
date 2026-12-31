@@ -258,12 +258,12 @@ function layout(fly,hold){
   const focus=pin||open!=null,on=[...document.querySelectorAll("#by input:checked")].map(c=>c.value),side=v=>$("s-"+v).checked;
   const okay=n=>IT[n].k&&(side("others")||IT[n].p[0]!=="others")&&(side("pve")||IT[n].p[0]!=="pve")&&(!on.length||pathsOf(n).some(p=>on.includes(p)));
   const seen=ENDS.map((e,i)=>i).filter(i=>!on.length||on.includes(ENDS[i].path));
-  let shown=N.filter(okay),ends=[],skills=[],hits=[];
+  let shown=N.filter(okay),ends=[],skills=[],hits=[],own=[];
   if(pin){hits=seen.filter(i=>ENDS[i].board.includes(pin)||ENDS[i].from.includes(pin)||ENDS[i].skills.includes(pin)).sort((a,b)=>ENDS[b].board.includes(pin)-ENDS[a].board.includes(pin));
-    const lit=new Set([pin,...kin(pin),...(HELP[pin]||[]),...hits.flatMap(i=>[...ENDS[i].board,...ENDS[i].from])]);shown=N.filter(n=>lit.has(n)&&(okay(n)||n===pin&&IT[n].k));ends=all?hits:hits.slice(0,4)}
+    const lit=new Set([pin,...kin(pin),...(HELP[pin]||[]),...hits.flatMap(i=>[...ENDS[i].board,...ENDS[i].from])]);shown=N.filter(n=>lit.has(n)&&(okay(n)||n===pin&&IT[n].k));own=hits.filter(i=>ENDS[i].board.includes(pin));ends=all?own:own.slice(0,4)} // cards: only combos that hold the item
   else if(open!=null){shown=[];ends=[open]}
   else ends=all?seen:seen.filter(i=>!MORE.includes(i));
-  const left=(pin?hits:seen).length-ends.length;
+  const left=(pin?own:seen).length-ends.length;
   if(side("skills")||IT[pin]?.k===0){const ok=n=>IT[n]&&(n===pin||side("pve")||!/h-pve/.test(IT[n].a)),v=n=>(open!=null?[open]:pin?hits:seen).reduce((a,i)=>a+((ENDS[i].best||[]).includes(n)?3:0)+(ENDS[i].skills.includes(n)?1:0),0);
     const g=n=>(open!=null?[open]:pin?hits:[]).reduce((a,i)=>a+((ENDS[i].guide||[]).includes(n)?(open!=null||ENDS[i].board[0]===pin?100:1):0),0);skills=N.filter(n=>!IT[n].k&&v(n)&&(ok(n)||g(n)>0&&IT[n])).sort((a,b)=>(b===pin)-(a===pin)||g(b)-g(a)||v(b)-v(a));if(open!=null&&ENDS[open].best)skills=[...new Set([...(ENDS[open].guide||[]).slice(0,6),...ENDS[open].best,...skills])].filter(n=>ok(n)||IT[n]&&g(n)>0);skills=skills.slice(0,open!=null?(ENDS[open].guide?.length?9:6):pin?8:14)}
   // columns only when build paths are switched on
@@ -286,7 +286,7 @@ function layout(fly,hold){
   }
   const X=BAR+8,A=W-X-6,u=pin?34:28,per=Math.max(1,Math.floor((A+10)/(8.6*u+24))),uu=Math.min(per===1?40:u,((A-(per-1)*10)/per-14)/10),cwid=10*uu+14,y0=y;
   if(open==null&&ends.length){y+=16;ends.forEach((i,j)=>{const d=box[i],c=j%per,x=X+(A-(per*cwid+(per-1)*10))/2+c*(cwid+10);d.style.setProperty("--u",uu+"px");d.style.width=cwid+"px";d.style.height=uu*2+16+"px";put(d,x,y+Math.floor(j/per)*(uu*2+26))});y+=Math.ceil(ends.length/per)*(uu*2+26)}
-  const m=$("more");m.hidden=open!=null||!left&&!all||(pin?hits.length<=4:!MORE.length);if(!m.hidden){m.textContent=left?"+"+left:"−";put(m,X+(A-110)/2,y+2);y+=64}
+  const m=$("more");m.hidden=open!=null||!left&&!all||(pin?own.length<=4:!MORE.length);if(!m.hidden){m.textContent=left?"+"+left:"−";put(m,X+(A-110)/2,y+2);y+=64}
   if(open==null&&y>y0){y=Math.max(y,y0+108);side_(y0,y-y0,"#ff7a45","Potential Combos");y+=6}
   if(skills.length){const s0=y;y+=12;const pr=Math.min(skills.length,Math.max(1,Math.floor(A/112))),pr2=open!=null?3:pr,w=A/pr2;skills.forEach((n,j)=>{used.add(n);const l=Math.min(pr2,skills.length-Math.floor(j/pr2)*pr2);put(el[n],X+(A-l*w)/2+(j%pr2)*w+(w-CW[0])/2,y+Math.floor(j/pr2)*(RH[0]+8))});y+=Math.ceil(skills.length/pr2)*(RH[0]+8);side_(s0,y-s0,HUE.skills,"Skills")}
   // Super Lategame: at rest, at the very bottom; nothing there leads anywhere
@@ -319,7 +319,8 @@ function apply(){world.style.transform="translate("+cam.x+"px,"+cam.y+"px) scale
 function days(){const top=$("card").hidden?0:$("card").offsetHeight,a=(top-cam.y)/cam.s,b=(innerHeight-60-cam.y)/cam.s;bands.forEach(d=>{if(!d.at)return;const[y,h,k]=d.at,lo=Math.max(a,y),hi=Math.min(b,y+h),m=Math.max(y+k+6,Math.min(y+h-k-6,(lo+hi)/2));d.firstChild.style.transform="translateY("+(m-y-k)+"px)"})}
 function go(c,fly){cam=clamp(c);world.classList.toggle("fly",!!fly);apply()}
 function tellOf(n){$("card").hidden=!n||!$("s-tips").checked;if(!$("card").hidden){$("card").style.setProperty("--t",TIER[TIPS[n].t]);$("card").innerHTML=about_(n)+(EV[n]?ev_(n):"");$("card").scrollTop=0}}
-function pick(n,e){const from=pin||open!=null;if(!from&&(n||e!=null))was={...cam};world.classList.remove("still");all=n||e!=null||!from?false:was?.all;if((n||e!=null)&&!from)was.all=all;
+function pick(n,e){if(n&&!IT[n]){if(pin||open!=null)pick(null,null);return tellLate(LT.find(x=>x.n===n))} // a Super Lategame item only has its own tile
+  const from=pin||open!=null;if(!from&&(n||e!=null))was={...cam};world.classList.remove("still");all=n||e!=null||!from?false:was?.all;if((n||e!=null)&&!from)was.all=all;
   pin=n;open=e;tellOf(n);$("clear").hidden=!n&&e==null;stopFind();
   if(!n&&e==null){layout(false,true);go(was||{x:0,y:0,s:innerWidth/W},true);was=null}else layout(true)}
 $("clear").onclick=()=>pick(null,null);

@@ -117,6 +117,7 @@ html{overflow-x:clip}
 .item,.end,h2{transition:opacity .16s}
 .on .item{opacity:.16}
 .on #grid:not(.still,.calm) .end:not(.lit){display:none}
+.on #grid:not(.still,.calm):not(:has(.end.lit:not(.off))) :is(#fold,.bar.final,.finals,#tiers){display:none!important}
 .on .end:not(.lit){border-color:transparent}
 .on .item.lit{opacity:1}
 .on #grid:not(.still) .skill:not(.lit):not(.me){display:none}
@@ -619,10 +620,10 @@ function show(have,end){
   const lit=new Set(hit.flatMap(i=>[...ENDS[i].board,...ENDS[i].from,...ENDS[i].skills]));
   const more=end==null&&have.length===1?kin(have[0]).filter(spotOf):[];more.forEach(n=>lit.add(n));if(end==null&&have.length===1)HELP[have[0]]?.forEach(n=>lit.add(n));if(job)Object.keys(JOBS).forEach(n=>{if(JOBS[n].includes(job)&&spotOf(n))lit.add(n)});
   const live=new Set([...hit.map(i=>ENDS[i].path),...more.map(home),...(job?paths.map(c=>c.value):[])]);
-  // an item in no combo: light the combos that hold the most of what it works with
-  const with_=i=>ENDS[i].board.filter(n=>more.includes(n)).length,most=hit.length?0:Math.max(0,...ENDS.map((e,i)=>seen(i)?with_(i):0)),near=most>1?ENDS.flatMap((e,i)=>seen(i)&&with_(i)===most?[i]:[]):[];
+  // a combo lights only if it shows the item: lead-ins and skills keep their items and lines, not the box
+  const shown=end!=null||job?hit:hit.filter(i=>have.some(h=>ENDS[i].board.includes(h)));
   sheet.classList.toggle("on",hit.length+more.length>0||!!job||end==null&&have.length===1&&!!HELP[have[0]]);grid.classList.toggle("jobbed",!!pinned);
-  boxes.forEach((b,i)=>b.classList.toggle("lit",hit.includes(i)||near.includes(i)));
+  boxes.forEach((b,i)=>b.classList.toggle("lit",shown.includes(i)));
   items.forEach(b=>{const n=b.dataset.n,inEnd=b.closest(".end");
     b.classList.toggle("lit",!inEnd&&lit.has(n));
     b.classList.toggle("me",have.includes(n)&&(!inEnd||inEnd.classList.contains("lit")));
